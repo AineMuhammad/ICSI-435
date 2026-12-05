@@ -155,3 +155,19 @@ on a Colab T4; keep the tab open):
 
 `$RUNS` is the Drive folder set in the Colab setup (`RUNS = "/content/drive/MyDrive/ICSI-435/runs"`).
 If either run already exists from a test, delete its folder first or pass a new `--seed`.
+
+## Before & after video
+
+`src/record.py` records agents side by side to an MP4 (no screen needed, so it runs on Colab).
+Each panel is `random` (the untrained agent: random moves) or `<algo>:<model.zip>`, left to right.
+Every panel plays one full game of the same seed; a finished panel freezes on its final score.
+
+```
+!python src/record.py random dqn:$RUNS/compare_1m/dqn_seed0/final_model.zip dqn:$MAIN/dqn_seed0/final_model.zip --out $MAIN/before_after.mp4
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--seed` | 1000 | Which game to play; try a few and keep a typical one |
+| `--max-minutes` | 5 | Cut the video off after this long |
+| `--out` | `before_after.mp4` | Output video |

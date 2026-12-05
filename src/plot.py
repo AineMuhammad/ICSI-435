@@ -6,6 +6,7 @@ import matplotlib
 
 matplotlib.use("Agg")  # draw to a file; works on Colab and machines without a screen
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.ticker import FuncFormatter
 
 from gamelog import read_games
@@ -53,11 +54,25 @@ def main():
         color = color or next(spare)
         used.add(algo)
 
-        smooth = df["score"].rolling(args.window, min_periods=min(10, args.window, len(df))).mean()
+        # A stretch with no logged games (e.g. a session whose log was lost) breaks the line there
+        # instead of drawing a straight line across it; the average restarts after the gap
+        step_gap = df["step"].diff()
+        gap_after = step_gap > max(100 * step_gap.median(), 100_000)
+        segment = gap_after.cumsum()
+        smooth = (df.groupby(segment)["score"]
+                  .rolling(args.window, min_periods=min(10, args.window, len(df))).mean()
+                  .reset_index(level=0, drop=True))
+        for i in df.index[gap_after]:
+            start, end = df["step"][i - 1], df["step"][i]
+            ax.axvspan(start, end, color=GRID, alpha=0.45, linewidth=0, zorder=0)
+            ax.annotate("games not logged", ((start + end) / 2, 0.97), xycoords=ax.get_xaxis_transform(),
+                        ha="center", va="top", fontsize=9, color=MUTED)
         label = name.replace("_seed", " · seed ").upper().replace("SEED", "seed")
 
         ax.scatter(df["step"], df["score"], s=6, color=color, alpha=0.3, linewidths=0, zorder=1)
-        ax.plot(df["step"], smooth, color=color, linewidth=2, label=label, zorder=3)
+        line_x = np.insert(df["step"].to_numpy(float), np.flatnonzero(gap_after), np.nan)
+        line_y = np.insert(smooth.to_numpy(float), np.flatnonzero(gap_after), np.nan)
+        ax.plot(line_x, line_y, color=color, linewidth=2, label=label, zorder=3)
         last = smooth.dropna()
         if not last.empty:
             ax.annotate(f"{algo.upper()} {last.iloc[-1]:.1f}", (df["step"].iloc[-1], last.iloc[-1]),

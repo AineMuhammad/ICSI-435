@@ -40,7 +40,7 @@ class Panel:
             if algo not in ALGOS or not path:
                 raise SystemExit(f"Panel '{spec}' should be 'random' or '<ppo|dqn>:<model.zip>'")
             self.agent, self.deterministic = ALGOS[algo].load(path, device="auto"), True
-            self.label = f"{algo.upper()} · {steps_label(self.agent.num_timesteps)} steps"
+            self.label = f"{algo.upper()} - {steps_label(self.agent.num_timesteps)} steps"
         # Monitor sits under the Atari wrappers, so it sees the real (unclipped) points
         inner = self.env.venv.envs[0]
         while not isinstance(inner, Monitor):
@@ -85,6 +85,7 @@ def compose(panels):
 
 
 def text(img, s, xy, size, color):
+    # OpenCV's built-in font is ASCII only (a "·" would be drawn as "??")
     cv2.putText(img, s, xy, cv2.FONT_HERSHEY_SIMPLEX, size, color, 2, cv2.LINE_AA)
 
 
